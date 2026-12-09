@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pickleball Club 匹克球練習室</title>
+
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 12px;
+  background: #eef3f0;
+  color: #18352d;
+  font-family: Arial, sans-serif;
+}
+main { max-width: 600px; margin: auto; }
+h1,h2 { text-align: center; }
+section {
+  background: white;
+  padding: 16px;
+  border-radius: 16px;
+  margin: 12px 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 8px;
+}
+input,button,select {
+  width: 100%;
+  min-width: 0;
+  padding: 11px;
+  font-size: 16px;
+  border: 1px solid #c5d2cc;
+  border-radius: 9px;
+}
+input { background: white; color: #18352d; }
+button {
+  background: #17674f;
+  color: white;
+  border: none;
+  cursor: pointer;
+  margin: 4px 0;
+}
+button:disabled { opacity: .4; }
+.blue { background: #2458a6; }
+.red { background: #b34c36; }
+.gray { background: #65766d; }
+.blueBox { background: #dceaff; }
+.redBox { background: #ffe1d8; }
+.panel {
+  padding: 12px;
+  border-radius: 12px;
+}
+.score { text-align: center; }
+.score strong {
+  display: block;
+  font-size: 44px;
+  margin: 6px 0;
+}
+label {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+nav { display: flex; gap: 5px; }
+nav button { font-size: 14px; }
+svg { width: 100%; display: block; }
+#call {
+  font-size: 34px;
+  font-weight: bold;
+  text-align: center;
+  margin: 10px;
+}
+#message {
+  background: #edf5ef;
+  border-radius: 10px;
+  padding: 12px;
+  line-height: 1.7;
+}
+.center { text-align: center; }
+small { color: #61736b; }
+.match {
+  padding: 14px 0;
+  border-bottom: 1px solid #ddd;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+}
+th,td {
+  padding: 8px 3px;
+  border-bottom: 1px solid #ddd;
+}
+[hidden] { display: none !important; }
+</style>
+</head>
+
+<body>
+<main>
+
+<h1>🏓 PICKLEBALL CLUB</h1>
+<p class="center">匹克球雙打練習室</p>
+
+<nav>
+<button onclick="show('sim')">球場模擬</button>
+<button onclick="show('rules')">新手規則</button>
+<button onclick="show('event')">9 人輪替</button>
+</nav>
+
+<section id="sim">
+
+<h2>雙打球場模擬器</h2>
+
+<div class="grid">
+
+<div class="panel blueBox">
+<label>🔵 隊伍名稱
+<input id="team0" value="A 隊" oninput="render()">
+</label>
+
+<label>開局右區球員
+<input id="p0" value="A1" oninput="render()">
+</label>
+
+<label>開局左區球員
+<input id="p1" value="A2" oninput="render()">
+</label>
+</div>
+
+<div class="panel redBox">
+<label>🔴 隊伍名稱
+<input id="team1" value="B 隊" oninput="render()">
+</label>
+
+<label>開局右區球員
+<input id="p2" value="B1" oninput="render()">
+</label>
+
+<label>開局左區球員
+<input id="p3" value="B2" oninput="render()">
+</label>
+</div>
+
+</div>
+
+<p>
+<select id="target" onchange="reset()">
+<option value="11">11 分正式賽（贏 2 分）</option>
+<option value="7">7 分交流賽（先到先贏）</option>
+</select>
+</p>
+
+<div class="grid">
+<div class="panel score blueBox">
+<b id="nameA">A 隊</b>
+<strong id="scoreA">0</strong>
+<small id="parityA">偶數・原位</small>
+</div>
+
+<div class="panel score redBox">
+<b id="nameB">B 隊</b>
+<strong id="scoreB">0</strong>
+<small id="parityB">偶數・原位</small>
+</div>
+</div>
+
+<p class="center"><small>目前喊分</small></p>
+<div id="call">0－0－2</div>
+<p id="servingTeam" class="center"></p>
+
+<svg id="court" viewBox="0 0 320 410"></svg>
+
+<p class="center">
+🟡 黃圈：發球員<br>
+⚪ 白色虛線圈：接球員
+</p>
+
+<div id="message"></div>
+
+<div class="grid">
+<button id="winA" class="blue" onclick="play(0)">
+A 隊贏球
+</button>
+
+<button id="winB" class="red" onclick="play(1)">
+B 隊贏球
+</button>
+
+<button class="gray" onclick="undo()">↶ 上一球</button>
+<button class="gray" onclick="reset()">重新開局</button>
+</div>
+
+<h3>比賽紀錄</h3>
+<div id="history" style="max-height:200px;overflow:auto"></div>
+
+</section>
+
+<section id="rules" hidden>
+
+<h2>新手必記口訣</h2>
+
+<p>① 開局零零二，右邊先發球。</p>
+<p>② 有發球權，贏球才得分。</p>
+<p>③ 得分換位，不換人。</p>
+<p>④ 一號輸球，換隊友。</p>
+<p>⑤ 二號輸球，換另一隊。</p>
+<p>⑥ 換隊右邊發，換人原地發。</p>
+<p>⑦ 偶數回原位，奇數換左右。</p>
+<p>⑧ 發球打斜角，接發指定人。</p>
+<p>⑨ 第二拍起，全場都能打。</p>
+<p>⑩ 兩邊各落地，第四拍自由打。</p>
+<p>⑪ 廚房可以進，截擊不能踩。</p>
+<p>⑫ 壓線算界內，發球廚房除外。</p>
+
+<h3>雙落地規則</h3>
+<p>
+第一拍發球必須落地，由指定接球員回擊。
+第二拍回球必須在發球方場內落地，
+第三拍可由發球方任一球員擊球。
+第四拍開始可以截擊，但仍須遵守廚房區規則。
+</p>
+
+<h3>廚房區規則</h3>
+<p>
+可以進入廚房擊打已落地的球，
+但截擊時不能踩廚房區或廚房線。
+截擊後因慣性踏入廚房也算犯規。
+</p>
+
+<h3>正式計分</h3>
+<p>
+傳統計分只有發球方贏球才能得分。
+11 分且領先至少 2 分才獲勝。
+</p>
+
+<h3>交流賽計分</h3>
+<p>
+本活動採 7 分先到先贏，
+每場最多 10 分鐘（包含換場）。
+時間到以比分較高者獲勝，
+平手加打一球決勝。
+</p>
+
+</section>
+
+<section id="event" hidden>
+
+<h2>9 人交流賽</h2>
+<p class="center">120 分鐘｜1 面球場｜9 場雙打</p>
+
+<p>
+規則說明 10 分鐘＋熱身 10 分鐘＋
+比賽 90 分鐘＋收尾 10 分鐘。
+每人上場 4 場，搭檔不重複。
+</p>
+
+<div id="roster" class="grid3"></div>
+
+<button onclick="drawSchedule()">更新球員及分組</button>
+<button onclick="copySchedule()">複製賽程到 LINE</button>
+
+<p id="progress"></p>
+<div id="schedule"></div>
+
+<h3>個人戰績</h3>
+
+<table>
+<thead>
+<tr>
+<th>球員</th>
+<th>場次</th>
+<th>勝</th>
+<th>敗</th>
+<th>分差</th>
+</tr>
+</thead>
+<tbody id="standings"></tbody>
+</table>
+
+<button class="gray" onclick="clearResults()">
+清除全部賽果
+</button>
+
+<p><small>
+賽果儲存在目前瀏覽器，不會跨手機同步。
+</small></p>
+
+</section>
+</main>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[c]);
+}
+
+function show(id) {
+  ["sim","rules","event"].forEach(x => {
+    $(x).hidden = x !== id;
+  });
+}
+
+function teamNames() {
+  return [
+    $("team0").value || "A 隊",
+    $("team1").value || "B 隊"
+  ];
+}
+
+function playerNames() {
+  return [0,1,2,3].map(i =>
+    $("p"+i).value || ["A1","A2","B1","B2"][i]
+  );
+}
+
+let matchHistory = [];
+
+function reset() {
+  matchHistory = [{
+    a:0,
+    b:0,
+    team:0,
+    server:2,
+    right:true,
+    msg:"開局 0-0-2，右區球員先發球。"
+  }];
+  render();
+}
+
+function finished(s) {
+  const target = Number($("target").value);
+  return Math.max(s.a,s.b) >= target &&
+    (target===7 || Math.abs(s.a-s.b)>=2);
+}
+
+function play(winner) {
+
+  const s = matchHistory[matchHistory.length-1];
+
+  if (finished(s)) return;
+
+  const q = {...s};
+
+  if (winner === s.team) {
+
+    if (s.team===0) q.a++;
+    else q.b++;
+
+    q.right = !s.right;
+
+    q.msg = "得分！交換左右位置，原發球員繼續發球。";
+
+  } else if (s.server===1) {
+
+    q.server = 2;
+    q.right = !s.right;
+
+    q.msg = "第一發球員輸球，不得分、不換位，由隊友發球。";
+
+  } else {
+
+    q.team = 1-s.team;
+    q.server = 1;
+    q.right = true;
+
+    q.msg = "第二發球員輸球，交換發球權，由另一隊右區球員發球。";
+
+  }
+
+  matchHistory.push(q);
+  render();
+}
+
+function undo() {
+  if (matchHistory.length>1) matchHistory.pop();
+  render();
+}
+
+function render() {
+
+  const s = matchHistory[matchHistory.length-1];
+
+  const teams = teamNames();
+  const names = playerNames();
+  const scores = [s.a,s.b];
+  const end = finished(s);
+
+  $("nameA").textContent = teams[0];
+  $("nameB").textContent = teams[1];
+
+  $("scoreA").textContent = s.a;
+  $("scoreB").textContent = s.b;
+
+  $("winA").textContent = "🔵 "+teams[0]+"贏球";
+  $("winB").textContent = "🔴 "+teams[1]+"贏球";
+
+  $("parityA").textContent =
+    s.a%2 ? "奇數・交換站位" : "偶數・原位";
+
+  $("parityB").textContent =
+    s.b%2 ? "奇數・交換站位" : "偶數・原位";
+
+  $("call").textContent =
+    scores[s.team]+"－"+
+    scores[1-s.team]+"－"+s.server;
+
+  $("servingTeam").textContent = end
+    ? "比賽結束"
+    : teams[s.team]+"發球權・第 "+s.server+" 發球員";
+
+  const server = s.team*2 +
+    (s.right ? scores[s.team]%2 : 1-scores[s.team]%2);
+
+  const receiver = (1-s.team)*2 +
+    (s.right ? scores[1-s.team]%2 : 1-scores[1-s.team]%2);
+
+  function position(i) {
+
+    const t = Math.floor(i/2);
+    const right = i%2 === scores[t]%2;
+
+    return {
+      x:t ? (right?95:225) : (right?225:95),
+      y:t ? 82 : 328
+    };
+  }
+
+  const sp = position(server);
+  const rp = position(receiver);
+
+  let svg = `
+  <rect width="320" height="410" rx="14" fill="#214f43"/>
+
+  <rect x="35" y="38" width="250" height="334"
+    fill="#477da1" stroke="white" stroke-width="2"/>
+
+  <rect x="35" y="150" width="250" height="110"
+    fill="#b7ab83" stroke="white" stroke-width="2"/>
+
+  <path d="M160 38V150 M160 260V372"
+    stroke="white" stroke-width="2"/>
+
+  <path d="M25 205H295"
+    stroke="#142e28" stroke-width="6"/>
+
+  <g fill="white" text-anchor="middle" font-size="12">
+
+  <text x="160" y="24">${esc(teams[1])}</text>
+  <text x="160" y="396">${esc(teams[0])}</text>
+
+  <text x="95" y="52">右區</text>
+  <text x="225" y="52">左區</text>
+
+  <text x="95" y="363">左區</text>
+  <text x="225" y="363">右區</text>
+
+  <text x="160" y="178">廚房區</text>
+  <text x="160" y="238">廚房區</text>
+
+  </g>`;
+
+  if (!end) {
+
+    svg += `
+    <path d="M${sp.x} ${s.team?32:378}
+    L${rp.x} ${s.team?290:120}"
+    stroke="#ffdf42"
+    stroke-width="3"
+    stroke-dasharray="7 5"
+    fill="none"/>
+
+    <circle cx="${rp.x}"
+    cy="${s.team?290:120}"
+    r="5" fill="#ffdf42"/>`;
+  }
+
+  names.forEach((name,i) => {
+
+    const p = position(i);
+
+    if (!end && i===server) {
+
+      svg += `
+      <circle cx="${p.x}" cy="${p.y}" r="32"
+      fill="none"
+      stroke="#ffdf42"
+      stroke-width="4"/>`;
+    }
+
+    if (!end && i===receiver) {
+
+      svg += `
+      <circle cx="${p.x}" cy="${p.y}" r="32"
+      fill="none"
+      stroke="white"
+      stroke-width="2"
+      stroke-dasharray="4 3"/>`;
+    }
+
+    svg += `
+    <circle cx="${p.x}" cy="${p.y}" r="26"
+    fill="${i<2?"#dceaff":"#ffd9cb"}"/>
+
+    <text x="${p.x}" y="${p.y+5}"
+    font-size="13"
+    font-weight="bold"
+    text-anchor="middle"
+    fill="#18352d">
+    ${esc(name.slice(0,7))}
+    </text>`;
+
+    if (!end && (i===server || i===receiver)) {
+
+      const ly = p.y+(p.y<205?43:-43);
+
+      svg += `
+      <rect x="${p.x-26}" y="${ly-10}"
+      width="52" height="18" rx="5"
+      fill="${i===server?"#ffdf42":"white"}"/>
+
+      <text x="${p.x}" y="${ly+3}"
+      font-size="10"
+      text-anchor="middle"
+      fill="#18352d">
+      ${i===server?"發球員":"接球員"}
+      </text>`;
+    }
+
+  });
+
+  $("court").innerHTML = svg;
+
+  $("message").textContent = end
+    ? "🏆 "+teams[s.a>s.b?0:1]+"獲勝！"
+    : s.msg+" 下一球："+names[server]+
+      "（"+(s.right?"右":"左")+"區）發球 → "+
+      names[receiver]+" 接球。";
+
+  $("winA").disabled = end;
+  $("winB").disabled = end;
+
+  $("history").innerHTML = matchHistory.slice().reverse()
+    .map(h=>`
+    <p><small>
+    ${esc(teams[h.team])}｜
+    ${h.team?h.b:h.a}-${h.team?h.a:h.b}-${h.server}
+    ｜${esc(h.msg)}
+    </small></p>`).join("");
+
+}
+
+// 9 人輪替分組
+
+const games = Array.from({length:9},(_,i)=>[
+  i*4%9,
+  (i*4+3)%9,
+  (i*4+1)%9,
+  (i*4+2)%9
+]);
+
+let rosterData = Array.from({length:9},(_,i)=>
+  String.fromCharCode(65+i)
+);
+
+let results = Array(9).fill(null);
+
+try {
+  const saved = JSON.parse(
+    localStorage.getItem("pickleballEvent") || "null"
+  );
+
+  if (saved) {
+    rosterData = saved.roster;
+    results = saved.results;
+  }
+} catch(e) {}
+
+function persist() {
+  try {
+    localStorage.setItem(
+      "pickleballEvent",
+      JSON.stringify({
+        roster:rosterData,
+        results:results
+      })
+    );
+  } catch(e) {}
+}
+
+$("roster").innerHTML = rosterData.map((n,i)=>`
+  <label>球員 ${i+1}
+  <input id="r${i}" value="${esc(n)}"
+  onchange="updateRoster()">
+  </label>
+`).join("");
+
+function updateRoster() {
+  rosterData = Array.from({length:9},(_,i)=>
+    $("r"+i).value || String.fromCharCode(65+i)
+  );
+  persist();
+  drawSchedule();
+}
+
+function drawSchedule() {
+
+  const n = rosterData;
+
+  $("progress").textContent =
+    "已完成 "+results.filter(Boolean).length+" / 9 場";
+
+  $("schedule").innerHTML = games.map((g,i)=>{
+
+    const r = results[i];
+
+    return `
+    <div class="match">
+
+    <b>第 ${i+1} 場</b>
+    <small>｜${20+i*10}–${30+i*10} 分鐘</small>
+
+    <div class="grid">
+
+      <div class="panel score blueBox">
+      <b>${esc(n[g[0]])}＋${esc(n[g[1]])}</b>
+      <input type="number" min="0"
+      id="a${i}" placeholder="比分"
+      value="${r?r.a:""}">
+      </div>
+
+      <div class="panel score redBox">
+      <b>${esc(n[g[2]])}＋${esc(n[g[3]])}</b>
+      <input type="number" min="0"
+      id="b${i}" placeholder="比分"
+      value="${r?r.b:""}">
+      </div>
+
+    </div>
+
+    <p><small>休息：
+    ${n.filter((_,j)=>!g.includes(j)).map(esc).join("、")}
+    </small></p>
+
+    <div class="grid">
+      <button onclick="saveResult(${i})">儲存比分</button>
+      <button class="gray" onclick="startMatch(${i})">
+      球場計分
+      </button>
+    </div>
+
+    ${r?"✓ 已完成":""}
+
+    </div>`;
+
+  }).join("");
+
+  standings();
+}
+
+function saveResult(i) {
+
+  const av = $("a"+i).value;
+  const bv = $("b"+i).value;
+
+  const a = Number(av);
+  const b = Number(bv);
+
+  if (
+    av==="" || bv==="" ||
+    a<0 || b<0 ||
+    !Number.isInteger(a) ||
+    !Number.isInteger(b)
+  ) {
+    alert("請輸入有效比分");
+    return;
+  }
+
+  let w = a>b ? 0 : 1;
+
+  if (a===b) {
+
+    const choice = prompt(
+      "平手決勝：A 隊贏請輸入 A，B 隊贏請輸入 B"
+    );
+
+    if (!choice ||
+      !["A","B"].includes(choice.toUpperCase())) return;
+
+    w = choice.toUpperCase()==="A"?0:1;
+  }
+
+  results[i] = {a,b,w};
+
+  persist();
+  drawSchedule();
+}
+
+function standings() {
+
+  const stats = rosterData.map(()=>({
+    p:0,w:0,l:0,d:0
+  }));
+
+  results.forEach((r,i)=>{
+
+    if (!r) return;
+
+    games[i].forEach((j,k)=>{
+
+      const t = k<2?0:1;
+
+      stats[j].p++;
+
+      if (t===r.w) stats[j].w++;
+      else stats[j].l++;
+
+      stats[j].d += t===0?r.a-r.b:r.b-r.a;
+
+    });
+
+  });
+
+  $("standings").innerHTML = stats.map((s,i)=>`
+    <tr>
+    <td>${esc(rosterData[i])}</td>
+    <td>${s.p}</td>
+    <td>${s.w}</td>
+    <td>${s.l}</td>
+    <td>${s.d>0?"+":""}${s.d}</td>
+    </tr>
+  `).join("");
+}
+
+let activeMatch = null;
+
+function startMatch(i) {
+
+  const g = games[i];
+
+  $("team0").value = "A 隊";
+  $("team1").value = "B 隊";
+
+  g.forEach((j,k)=>{
+    $("p"+k).value = rosterData[j];
+  });
+
+  $("target").value = "7";
+
+  reset();
+
+  activeMatch = i;
+
+  show("sim");
+
+  window.scrollTo(0,0);
+}
+
+function saveActiveMatch() {
+
+  if (activeMatch===null) {
+    alert("請先從 9 人輪替頁面選擇球場計分");
+    return;
+  }
+
+  const s = matchHistory[matchHistory.length-1];
+
+  show("event");
+
+  $("a"+activeMatch).value = s.a;
+  $("b"+activeMatch).value = s.b;
+
+  saveResult(activeMatch);
+}
+
+const saveButton = document.createElement("button");
+
+saveButton.textContent = "將目前比分帶回輪替賽程";
+saveButton.onclick = saveActiveMatch;
+
+$("history").before(saveButton);
+
+function clearResults() {
+
+  if (!confirm("確定清除所有比賽紀錄？")) return;
+
+  results = Array(9).fill(null);
+
+  persist();
+  drawSchedule();
+}
+
+async function copySchedule() {
+
+  const text = "🏓 匹克球交流賽\n"+
+    games.map((g,i)=>
+      `第${i+1}場：${rosterData[g[0]]}＋${rosterData[g[1]]}`+
+      ` vs ${rosterData[g[2]]}＋${rosterData[g[3]]}`+
+      (results[i]?`｜${results[i].a}:${results[i].b}`:"")
+    ).join("\n");
+
+  try {
+
+    await navigator.clipboard.writeText(text);
+
+    alert("已複製，可貼到 LINE 群組");
+
+  } catch(e) {
+
+    prompt("請複製以下賽程",text);
+
+  }
+}
+
+reset();
+drawSchedule();
+
+</script>
+</body>
+</html>
